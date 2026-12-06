@@ -20,6 +20,7 @@ const BLUE = [42, 78, 126];
 const GRAY = [90, 90, 82];
 const LIGHT = [232, 224, 200];
 const MAPBLUE = [220, 232, 240];
+const GOLD = [240, 222, 170];
 const GREEN = [30, 122, 52];
 const AMBER = [138, 90, 0];
 const WHITE = [255, 255, 255];
@@ -409,7 +410,7 @@ const STORIES = [
     src: "SPA / REUTERS", badge: "CONFIRMED" },
   { n: 5, cat: "USA", kind: "gavel", size: "M",
     head: "HASAN EXECUTED BY FIRING SQUAD",
-    sum: "Fort Hood shooter Nidal Hasan is shot at 1:08 pm ET, the first US military execution since 1945.",
+    sum: "Fort Hood shooter Nidal Hasan is shot at 1:08 pm ET, the first US military execution since 1961.",
     src: "REUTERS", badge: "OFFICIAL" },
   { n: 6, cat: "UKRAINE", kind: "mall", size: "M",
     head: "KYIV MALL HIT, FOUR DEAD",
@@ -446,12 +447,12 @@ const STORIES = [
 ];
 
 const NUMBERS = [
-  { v: "26", l: "DEAD IN FUJIAN TUNNEL FIRE", c: WHITE },
-  { v: "30", l: "HOSTAGES AT REKO DIQ MINE", c: WHITE },
-  { v: "600,000+", l: "RUSSIAN WAR DEAD, MI6 SAYS", c: WHITE },
-  { v: "$1.5T", l: "TRUMP DEFENCE BUDGET ASK", c: WHITE },
-  { v: "-2.37%", l: "NASDAQ FALL ON FRIDAY", c: [255, 120, 110] },
-  { v: "$45,194", l: "BITCOIN, NEAR 3-YEAR LOW", c: WHITE },
+  { v: "26", l: "DEAD IN FUJIAN TUNNEL FIRE", c: INK },
+  { v: "30", l: "HOSTAGES AT REKO DIQ MINE", c: INK },
+  { v: "600,000+", l: "RUSSIAN WAR DEAD, MI6 SAYS", c: INK },
+  { v: "$1.5T", l: "TRUMP DEFENCE BUDGET ASK", c: INK },
+  { v: "-2.37%", l: "NASDAQ FALL ON FRIDAY", c: RED },
+  { v: "$45,194", l: "BITCOIN, NEAR 3-YEAR LOW", c: INK },
 ];
 
 const BRIEFS = [
@@ -509,44 +510,69 @@ function drawCard(cv, s, x, y, w, h) {
 }
 
 // -------------------------------------------------------------------- map
+// Dot-grid world map: 72x31 land cells (5 degrees each), drawn as solid
+// slate cells on pale sea, with red numbered pins matching the 13 stories.
+// Six 12-cell blocks per row (lon -180..180 in 5-degree steps), joined.
+const WORLD = [
+  ["............", "....#.......", "..##........", "............", "............", "............"],
+  [".#..........", "..###..##...", ".#####......", "....#.......", "..#..#......", "............"],
+  ["###..####...", ".##########.", "#####.......", "..##########", "############", "##########.."],
+  ["..#######...", ".#########..", ".####.......", ".###########", "############", "##########.."],
+  ["..#######...", ".######..###", ".........#..", ".###########", "############", "#########..."],
+  ["....#####...", ".###########", "..........##", "############", "############", "##########.."],
+  ["............", ".##########.", "...........#", "############", "############", "#########..."],
+  ["............", ".##########.", "............", ".###########", "############", "##########.."],
+  ["............", ".###########", "..........##", "############", "############", "###########."],
+  ["............", ".###########", "..........##", ".###########", "############", "##########.."],
+  ["............", ".#########..", "............", "..##########", "############", "#####......."],
+  ["............", ".########.#.", "............", ".###########", ".#####...###", "####........"],
+  ["............", ".######.....", "........####", "############", "..###....###", "##.........."],
+  ["............", "..####......", ".......#####", "############", "...##...####", "..##........"],
+  ["............", "...###......", "........####", "##########..", "....#...####", "..#........."],
+  ["............", ".....###....", "..#####..###", "#########...", ".......####.", "####........"],
+  ["............", "............", "######......", "#######.....", ".......#####", "#######....."],
+  ["............", "............", ".######.....", ".#######....", "............", "..######...."],
+  ["............", "............", "######......", ".######.....", "............", "............"],
+  ["............", "............", "#####.......", "..#####.....", "..........##", "######......"],
+  ["............", "............", "#####.......", "..#####.....", "..........##", "######......"],
+  ["............", "............", "####........", "..####......", "..........##", "#####......."],
+  ["............", "............", ".###........", "...###......", "...........#", "####........"],
+  ["............", "............", ".##.........", "...##.......", "............", ".##......##."],
+  ["............", "............", ".##.........", "............", "............", "........##.."],
+  ["............", "............", ".#..........", "............", "............", ".......#...."],
+  ["............", "............", ".##.........", "............", "............", "............"],
+  ["............", "............", ".##.........", "............", "............", "............"],
+  ["............", "............", "............", "............", "............", "............"],
+  ["............", "............", "............", "............", "............", "............"],
+  ["............", "............", "............", "............", "............", "............"],
+].map((r) => r.join(""));
+const PINS = [
+  [60, 11], [50, 11], [46, 11], [44, 13], [16, 10], [43, 6], [20, 9],
+  [21, 11], [22, 8], [59, 8], [34, 5], [37, 8], [40, 6],
+];
 function drawMap(cv, x, y, w, h) {
   cv.rect(x, y, w, h, INK, 1);
   cv.fillRect(x + 1, y + 1, w - 2, h - 2, MAPBLUE);
-  cv.drawText("WHERE IT HAPPENED", x + 8, y + 6, 1, INK);
-  const ox = x + 6, oy = y + 22;
-  // graticule
-  for (let i = 1; i < 6; i++) cv.fillRect(ox, oy + i * 20, w - 12, 1, [200, 214, 226]);
-  for (let i = 1; i < 9; i++) cv.fillRect(ox + i * 32, oy, 1, h - 30, [200, 214, 226]);
-  const LAND = [232, 224, 200];
-  const OUT = [120, 120, 100];
-  const polys = [
-    [[18, 18], [60, 12], [95, 20], [100, 38], [78, 52], [60, 48], [40, 42], [22, 34]],
-    [[78, 72], [105, 68], [112, 84], [100, 108], [86, 100]],
-    [[140, 52], [175, 48], [190, 62], [185, 90], [162, 98], [148, 78]],
-    [[150, 15], [230, 10], [275, 22], [270, 45], [220, 52], [185, 40], [160, 30]],
-    [[245, 95], [272, 92], [278, 108], [252, 112]],
-  ];
-  for (const p of polys) {
-    const pts = p.map(([px, py]) => [ox + px, oy + py]);
-    cv.poly(pts, LAND);
-    for (let i = 0; i < pts.length; i++) {
-      const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length];
-      cv.line(x0, y0, x1, y1, OUT);
-    }
-  }
-  const dots = [
-    [52, 30], [66, 52], [152, 22], [190, 24], [168, 44], [200, 44],
-    [198, 48], [212, 52], [214, 50], [222, 50], [252, 44], [255, 34],
-    [168, 28], [78, 80],
-  ];
-  for (const [dx, dy] of dots) cv.disc(ox + dx, oy + dy, 3, RED);
-  // legend: place names would collide on a map this small, so list them
+  cv.drawText("THE DAY ON THE MAP", x + 8, y + 6, 1, INK);
+  const tag = "PINS 1-13";
+  cv.drawText(tag, x + w - 8 - cv.textW(tag, 1), y + 6, 1, RED);
+  const ox = x + 6, oy = y + 18, cell = 4;
+  const LANDC = [172, 194, 210];
+  WORLD.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++)
+      if (row[c] === "#") cv.fillRect(ox + c * cell, oy + r * cell, cell, cell, LANDC);
+  });
+  PINS.forEach(([c, r], i) => {
+    const cx = ox + c * cell + 2, cy = oy + r * cell + 2;
+    cv.disc(cx, cy, 5, RED);
+    const label = String(i + 1);
+    cv.drawText(label, cx - Math.floor(cv.textW(label, 1) / 2), cy - 3, 1, WHITE);
+  });
   const legend = [
-    "WASHINGTON, HAVANA, LONDON, KYIV",
-    "TUNIS, BEIRUT, GAZA, DOHA, HORMUZ",
-    "BALOCHISTAN, FUJIAN, BEIJING",
+    "TEXAS - KYIV - WASHINGTON - NEW YORK - LONDON",
+    "DAVOS - MUNICH - HORMUZ - FUJIAN - REKO DIQ",
   ];
-  legend.forEach((ln, i) => cv.drawText(ln, x + 8, y + h - 34 + i * 9, 1, INK));
+  legend.forEach((ln, i) => cv.drawText(ln, x + 8, y + h - 22 + i * 9, 1, INK));
 }
 
 // ----------------------------------------------------------------- render
@@ -554,21 +580,25 @@ function render() {
   const cv = new Canvas(W, H, PAPER);
   const MX = 24, CW = W - 2 * MX; // content width 976
 
-  // masthead
-  cv.fillRect(MX, 14, CW, 4, RED);
-  cv.drawTextCentered("THE WORLD IN ONE DAY", W / 2, 26, 6, INK);
-  cv.drawTextCentered("SATURDAY, DECEMBER 5, 2026", W / 2, 76, 3, RED);
-  cv.fillRect(MX, 100, CW, 2, INK);
-  cv.fillRect(MX, 104, CW, 1, INK);
+  // masthead: navy band with gold-cream title, champion style
+  cv.fillRect(MX, 10, CW, 96, INK);
+  cv.drawText("ALL TIMES US EASTERN", MX + 10, 16, 1, [200, 208, 220]);
+  const boast = "30 SOURCED STORIES - 13 MAIN - 17 IN BRIEF";
+  cv.drawText(boast, MX + CW - 10 - cv.textW(boast, 1), 16, 1, [200, 208, 220]);
+  cv.drawTextCentered("THE WORLD IN ONE DAY", W / 2, 28, 6, GOLD);
+  cv.drawTextCentered("SATURDAY, DECEMBER 5, 2026", W / 2, 76, 3, PAPER);
+  cv.fillRect(MX, 106, CW, 3, RED);
 
   // numbers strip
   const stripY = 112, stripH = 46, cellW = CW / NUMBERS.length;
-  cv.fillRect(MX, stripY, CW, stripH, INK);
+  cv.fillRect(MX, stripY, CW, stripH, [240, 235, 216]);
+  cv.fillRect(MX, stripY, CW, 2, INK);
+  cv.fillRect(MX, stripY + stripH - 2, CW, 2, INK);
   NUMBERS.forEach((n, i) => {
     const cx = MX + i * cellW;
-    if (i > 0) cv.fillRect(cx, stripY + 6, 1, stripH - 12, [90, 105, 135]);
-    cv.drawTextCentered(n.v, cx + cellW / 2, stripY + 7, 2, n.c);
-    cv.drawTextCentered(n.l, cx + cellW / 2, stripY + 29, 1, [200, 208, 220]);
+    if (i > 0) cv.fillRect(cx, stripY + 6, 1, stripH - 12, [190, 182, 160]);
+    cv.drawTextCentered(n.v, cx + cellW / 2, stripY + 8, 2, n.c);
+    cv.drawTextCentered(n.l, cx + cellW / 2, stripY + 30, 1, GRAY);
   });
 
   // story grid: 3 large + 5 + 5
